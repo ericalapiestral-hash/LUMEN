@@ -10,7 +10,7 @@
 using namespace adlx;
 static bool good(ADLX_RESULT r){return ADLX_SUCCEEDED(r);}
 static int error(const char* m){std::cout<<"ERROR|"<<m<<"\n";return 2;}
-template<class T> static void boolean(const char* key,T& p){
+template<class T> static void readBoolean(const char* key,T& p){
  adlx_bool supported=false,enabled=false;
  if(p&&good(p->IsSupported(&supported))&&supported&&good(p->IsEnabled(&enabled)))std::cout<<key<<"|"<<(enabled?1:0)<<"|0|1|1\n";
 }
@@ -29,7 +29,7 @@ static int run(ADLXHelper& h,const std::string& key,int value){
  if(good(sys->GetGPUs(&gpus))&&gpus&&gpus->Size()==1&&good(gpus->At(0,&gpu))&&good(sys->Get3DSettingsServices(&gfx))&&gfx){gfx->GetAntiLag(gpu,&anti);gfx->GetChill(gpu,&chill);gfx->GetFrameRateTargetControl(gpu,&frtc);}
  if(good(sys->GetDisplaysServices(&ds))&&ds&&good(ds->GetDisplays(&displays))&&displays&&displays->Size()==1&&good(displays->At(0,&display))){ds->GetFreeSync(display,&freesync);ds->GetCustomColor(display,&color);}
  if(key=="query"){
-  boolean("antilag",anti);boolean("chill",chill);boolean("frtc",frtc);boolean("freesync",freesync);
+  readBoolean("antilag",anti);readBoolean("chill",chill);readBoolean("frtc",frtc);readBoolean("freesync",freesync);
   adlx_bool ok=false; ADLX_IntRange range={};adlx_int v=0;
   if(frtc&&good(frtc->IsSupported(&ok))&&ok&&good(frtc->GetFPSRange(&range))&&good(frtc->GetFPS(&v)))std::cout<<"fps|"<<v<<"|"<<range.minValue<<"|"<<range.maxValue<<"|"<<range.step<<"\n";
   COLOR_READ("brightness",Brightness);COLOR_READ("contrast",Contrast);COLOR_READ("saturation",Saturation);COLOR_READ("hue",Hue);COLOR_READ("temperature",Temperature);return 0;
