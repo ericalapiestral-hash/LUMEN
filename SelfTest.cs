@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace Lumen {
  static class SelfTest {
   public static int Run(){try{
-   if(FileVersionInfo.GetVersionInfo(System.Windows.Forms.Application.ExecutablePath).FileVersion!="4.3.1.0")return 1;
+   if(FileVersionInfo.GetVersionInfo(System.Windows.Forms.Application.ExecutablePath).FileVersion!="4.4.0.0")return 1;
    if(Tone.Names.Length!=Tone.Default.Length||Tone.Min.Length!=Tone.Default.Length||Tone.Max.Length!=Tone.Default.Length)return 2;
    foreach(int[] p in Tone.PresetValues){if(Tone.Pack(Tone.Parse(Tone.Pack(p)))!=Tone.Pack(p))return 3;for(int c=0;c<3;c++){double prev=-1;for(int i=0;i<=255;i++){double x=Tone.Eval(i/255.0,c,p);if(double.IsNaN(x)||x<0||x>1||x<prev-1e-9)return 4;prev=x;}}}
    for(int i=0;i<=255;i++)if(Math.Abs(Tone.Eval(i/255.0,0,Tone.Default)-i/255.0)>1e-9)return 5;
@@ -13,6 +13,8 @@ namespace Lumen {
    if(Studio.RetryDelay(1)!=450||Studio.RetryDelay(2)!=900||Studio.RetryDelay(3)!=1800)return 9;
    if(UpdateEngine.ChecksumFor(new string('a',64)+"  LUMEN.exe")!=new string('a',64))return 10;
    if(!Studio.OverlayStyleOk(0x08000080)||Studio.OverlayStyleOk(0x08040080)||Studio.OverlayStyleOk(0x80))return 11;
+   if(Tone.Recommend("TslGame.exe",false)!=1||Tone.Recommend("GenshinImpact",false)!=2||Tone.Recommend("cs2",false)!=3||Tone.Recommend("unknown",true)!=5||Tone.Recommend("notepad",false)!=-1)return 12;
+   for(int i=0;i<Tone.Names.Length;i++){if(Tone.SliderValue(i,-1)!=Tone.Min[i]||Tone.SliderValue(i,2)!=Tone.Max[i])return 13;}
    return 0;
   }catch{return 99;}}
  }

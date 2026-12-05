@@ -1,6 +1,12 @@
-# LUMEN 4.3.1 — Game Color Studio
+# LUMEN 4.4.0 — Game Color Studio
 
 Windows 10/11, .NET Framework 4.8. SDR display gamma control, not GPU frame injection. Source build; run Start_LUMEN.cmd in a writable folder. Existing v2 profiles remain in %LOCALAPPDATA%\LUMEN\settings-v2.xml. Exit older versions via tray before launching.
+
+## 4.4.0 추천 설정 및 Quick OSD
+
+- PUBG, 원신, 주요 FPS는 실행 파일 이름으로 프리셋을 추천합니다. 등록된 기타 게임에는 부드러운 명암 프리셋을 사용합니다. 저장된 게임 프로필이 우선입니다. 추천 자동 선택은 설정에서 끌 수 있습니다. 보정 활성화 여부는 그대로 유지합니다. 추천은 실제 게임 영상 분석이나 AI 기반 최적화가 아닙니다.
+- 단축키 조절 시 화면 하단에 Windows 11 밝기 플라이아웃과 유사한 슬라이더를 표시합니다. 마우스 드래그와 기존 단축키를 지원하고 3초 후 사라집니다. Windows 알림은 제거했습니다. 게임이 마우스를 잠그는 경우 단축키를 사용하세요. 독점 전체화면에서는 표시가 제한될 수 있습니다.
+- CI에서 추천 매핑, 슬라이더 범위, 두 오버레이의 네이티브 비활성 창 속성 및 업데이트 회귀 테스트를 검사합니다.
 
 ## 4.3.1 업데이트 경로 복구
 
