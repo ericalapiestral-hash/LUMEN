@@ -1,6 +1,10 @@
-# LUMEN 4.6.0 — Game Color Studio
+# LUMEN 5.0.0 — Gaming PC Studio
 
 Windows 10/11, .NET Framework 4.8. SDR display gamma control, not GPU frame injection. Source build; run Start_LUMEN.cmd in a writable folder. Existing v2 profiles remain in %LOCALAPPDATA%\LUMEN\settings-v2.xml. Exit older versions via tray before launching.
+
+## 5.0.0 통합 시스템 관리
+
+Monitor: CPU/RAM 실측, 로컬 디스크 여유 용량, 메모리 사용 상위 프로세스 조회. System: 고성능 전원 계획 선택 적용과 이전 계획 복구 기록, 시작 프로그램 읽기 전용 검사. Cleaner: 오래된 LUMEN 측정 기록 및 선택형 사용자 TEMP .tmp 파일 검사와 명시적 격리. Recovery: 격리 복원/명시적 영구 삭제, 전원 계획 복구. 시스템 보안/서비스를 비활성화하지 않습니다. 전원 계획 및 정리 효과는 PC에 따라 다릅니다. GPU 전역 설정 복구는 별도입니다. ADLX Windows 플랫폼 소스를 빌드에 포함합니다.
 
 ## 4.6.0 GPU 직접 제어
 

@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace Lumen {
  static class SelfTest {
   public static int Run(){try{
-   if(FileVersionInfo.GetVersionInfo(System.Windows.Forms.Application.ExecutablePath).FileVersion!="4.6.0.0")return 1;
+   if(FileVersionInfo.GetVersionInfo(System.Windows.Forms.Application.ExecutablePath).FileVersion!="5.0.0.0")return 1;
    if(Tone.Names.Length!=Tone.Default.Length||Tone.Min.Length!=Tone.Default.Length||Tone.Max.Length!=Tone.Default.Length)return 2;
    foreach(int[] p in Tone.PresetValues){if(Tone.Pack(Tone.Parse(Tone.Pack(p)))!=Tone.Pack(p))return 3;for(int c=0;c<3;c++){double prev=-1;for(int i=0;i<=255;i++){double x=Tone.Eval(i/255.0,c,p);if(double.IsNaN(x)||x<0||x>1||x<prev-1e-9)return 4;prev=x;}}}
    for(int i=0;i<=255;i++)if(Math.Abs(Tone.Eval(i/255.0,0,Tone.Default)-i/255.0)>1e-9)return 5;
@@ -17,6 +17,9 @@ namespace Lumen {
    for(int i=0;i<Tone.Names.Length;i++){if(Tone.SliderValue(i,-1)!=Tone.Min[i]||Tone.SliderValue(i,2)!=Tone.Max[i])return 13;}
    var ping=PingSummary.Calculate(new long[]{10,20,-1,30,40});if(ping.Received!=4||Math.Abs(ping.Mean-25)>0.001||Math.Abs(ping.Jitter-10)>0.001||Math.Abs(ping.Loss-20)>0.001)return 14;
    var frame=FrameSummary.Calculate(new double[]{10,10,10,20});if(Math.Abs(frame.Fps-80)>0.001||frame.P95!=20||frame.Low1!=50||FrameSummary.Suggest(10,144,true)!=100)return 15;
+   if(Math.Abs(SystemMetrics.Cpu(40,80,20,0,0,0)-60)>0.001)return 16;
+   if(!PowerLease.ShouldRestore(PowerLease.High,PowerLease.High)||PowerLease.ShouldRestore(Guid.Empty,PowerLease.High))return 17;
+   string root=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"Lumen-clean-test-"+Guid.NewGuid().ToString("N"));try{System.IO.Directory.CreateDirectory(root);string tmp=System.IO.Path.Combine(root,"temp");System.IO.Directory.CreateDirectory(tmp);string old=System.IO.Path.Combine(tmp,"old.tmp");System.IO.File.WriteAllText(old,"test");System.IO.File.SetLastWriteTimeUtc(old,DateTime.UtcNow.AddDays(-31));var q=new Quarantine(root,tmp);var entries=q.Scan(true);if(entries.Count!=1||!Quarantine.SafeLeaf(old,tmp)||Quarantine.SafeLeaf(System.IO.Path.Combine(root,"outside.tmp"),tmp))return 18;string folder=q.Move(entries[0]);if(System.IO.File.Exists(old)||q.Entries().Count!=1)return 19;q.Restore(folder);if(System.IO.File.ReadAllText(old)!="test"||q.Entries().Count!=0)return 20;}finally{try{System.IO.Directory.Delete(root,true);}catch{}}
    return 0;
   }catch{return 99;}}
  }
