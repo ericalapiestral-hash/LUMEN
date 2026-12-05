@@ -1,6 +1,10 @@
-# LUMEN 5.3.1 — Gaming PC Studio
+# LUMEN 5.4.0 — Gaming PC Studio
 
 Windows 10/11, .NET Framework 4.8. SDR display gamma control, not GPU frame injection. Source build; run Start_LUMEN.cmd in a writable folder. Existing v2 profiles remain in %LOCALAPPDATA%\LUMEN\settings-v2.xml. Exit older versions via tray before launching.
+
+## 5.4.0 실제 Windows 최적화
+
+시스템 최적화에 12개 선택형 Windows 설정을 추가했습니다: 게임 모드, 게임 캡처/DVR/백그라운드 녹화, AC CPU 최대/최소, PCIe ASPM, 디스크 절전, 마우스 가속, 창 내부/메뉴/툴팁 애니메이션. 실제 레지스트리 및 Windows API로 읽고 쓰며 각 변경 전 값을 별도 XML에 기록합니다. 사용자 확인 후 적용, 읽기 검증, 실패 기록, 명시적 원상 복구를 지원합니다. 외부에서 변경한 값은 복구 시 덮어쓰지 않습니다. 기존 값이 없으면 해당 레지스트리 값을 제거하여 복원합니다. 전원 변경은 적용 당시 계획의 AC 값에만 해당합니다. 게임 모드 외에는 기본 추천 선택에서 제외합니다. 레지스트리 읽기 성공은 Windows 기능의 실제 동작이나 FPS 개선을 보장하지 않으며 일부는 게임/Windows 재시작이 필요할 수 있습니다. 보안 기능 및 필수 서비스는 변경하지 않습니다. 테스트는 가상 백엔드로 변경/복구/외부 변경 보호/실패 처리를 검증하며 실제 PC 설정 변경은 CI에서 수행하지 않습니다.
 
 ## 5.3.1 빠른 찾기 및 세부 UX
 
