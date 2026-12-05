@@ -61,6 +61,7 @@ namespace Lumen {
    network.RunWorkerCompleted+=delegate(object o,RunWorkerCompletedEventArgs e){if(closing||IsDisposed)return;probe.Enabled=true;if(e.Error!=null)ping.Text=e.Error.Message;else{recentPing=(PingSummary)e.Result;pingAt=DateTime.Now;ping.Text=recentPing.Display();}};
    grid=WorkspaceUi.Cardify(panel,WorkspaceUi.IsHeading);ShowNetwork(false);
   }
+  public void JumpTo(string title){if(grid!=null)grid.JumpTo(title);}
   public void ShowNetwork(bool network){NetworkVisible=network;grid.SelectGroups(i=>network?i==3:i!=3);}
   static Label Heading(string text,int size){return new Label{Text=text,Width=385,Height=36,ForeColor=Studio.Accent,Font=new Font("Malgun Gothic",size,FontStyle.Bold)};}
   static Label TextLine(string text,int height){return new Label{Text=text,Width=385,Height=height,ForeColor=Studio.Ink,TextAlign=ContentAlignment.MiddleLeft};}

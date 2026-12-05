@@ -10,21 +10,21 @@ using System.Windows.Forms;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
-[assembly: AssemblyVersion("5.3.0.0")]
-[assembly: AssemblyFileVersion("5.3.0.0")]
+[assembly: AssemblyVersion("5.3.1.0")]
+[assembly: AssemblyFileVersion("5.3.1.0")]
 namespace Lumen {
  sealed class ReleaseInfo { public Version Version; public string Url, Hash, ChecksumUrl; public long Size; }
  sealed class TimedClient:WebClient {protected override WebRequest GetWebRequest(Uri address){var r=base.GetWebRequest(address);r.Timeout=25000;var h=r as HttpWebRequest;if(h!=null)h.ReadWriteTimeout=25000;return r;}}
  static class UpdateEngine {
   const string Repo="ericalapiestral-hash/LUMEN",Root="https://github.com/"+Repo,Api="https://api.github.com/repos/"+Repo+"/releases/latest";
-  static readonly Version Current=new Version(5,3,0,0);
+  static readonly Version Current=new Version(5,3,1,0);
   public static bool Smoke;
   public static string Home {get{if(Smoke){string h=Environment.GetEnvironmentVariable("LUMEN_UPDATE_TEST_HOME");if(string.IsNullOrEmpty(h))throw new IOException("Missing test home");return Path.GetFullPath(h);}return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LUMEN");}}
   public static string LogPath {get{return Path.Combine(Home,"update.log");}}
   static readonly object LogLock=new object();
   public static void Log(string message){try{lock(LogLock){Directory.CreateDirectory(Home);File.AppendAllText(LogPath,DateTime.Now.ToString("o")+" "+message+Environment.NewLine,Encoding.UTF8);}}catch{}}
   public static bool SkipStartupCheck(){string v=Environment.GetEnvironmentVariable("LUMEN_UPDATE_SKIP");Environment.SetEnvironmentVariable("LUMEN_UPDATE_SKIP",null);return Smoke||v=="1";}
-  static TimedClient Client(){ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;var c=new TimedClient();c.Headers[HttpRequestHeader.UserAgent]="LUMEN/5.3.0";c.Headers[HttpRequestHeader.CacheControl]="no-cache";return c;}
+  static TimedClient Client(){ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;var c=new TimedClient();c.Headers[HttpRequestHeader.UserAgent]="LUMEN/5.3.1";c.Headers[HttpRequestHeader.CacheControl]="no-cache";return c;}
   static string Small(string url){using(var c=Client())using(var stream=c.OpenRead(url))using(var ms=new MemoryStream()){byte[] b=new byte[8192];int n;while((n=stream.Read(b,0,b.Length))>0){if(ms.Length+n>1024*1024)throw new IOException("Metadata too large");ms.Write(b,0,n);}return Encoding.UTF8.GetString(ms.ToArray()).TrimStart('\uFEFF');}}
   static Dictionary<string,object> Json(string url){var d=new JavaScriptSerializer().DeserializeObject(Small(url)) as Dictionary<string,object>;if(d==null)throw new IOException("Invalid update metadata");return d;}
   static string Field(Dictionary<string,object> d,string k){object v;return d.TryGetValue(k,out v)?Convert.ToString(v):"";}
