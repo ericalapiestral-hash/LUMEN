@@ -35,6 +35,14 @@ jobs:
           if errorlevel 1 exit /b 1
           LumenNative.exe --self-test
           if errorlevel 1 exit /b 1
+      - name: Fetch and verify embedded PresentMon
+        shell: pwsh
+        run: |
+          Invoke-WebRequest 'https://github.com/GameTechDev/PresentMon/releases/download/v2.6.1/PresentMon-2.6.1-x64.exe' -OutFile PresentMon.exe
+          $hash = (Get-FileHash PresentMon.exe -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne '809c339627136cb618b1c702a330045614d90bed42a9a4c74f0d817d8142845a') { throw 'PresentMon digest mismatch' }
+          $help = & .\PresentMon.exe --help 2>&1 | Out-String
+          if ($help -notmatch 'output_stdout' -or $help -notmatch 'terminate_on_proc_exit') { throw 'Unexpected PresentMon CLI' }
       - name: Compile
         shell: cmd
         run: Build_LUMEN.cmd
@@ -66,7 +74,7 @@ jobs:
           $tag = "v$($version -replace '\.0$','')"
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $tag -ne $env:GITHUB_REF_NAME) { throw 'Tag and executable version differ' }
           "tag=$tag" >> $env:GITHUB_OUTPUT
-          Compress-Archive -Path LUMEN.exe,Start_LUMEN.cmd,README.md,optional-reshade -DestinationPath LUMEN-Windows.zip
+          Compress-Archive -Path LUMEN.exe,Start_LUMEN.cmd,README.md,PresentMon-LICENSE.txt,optional-reshade -DestinationPath LUMEN-Windows.zip
           (Get-FileHash LUMEN.exe -Algorithm SHA256).Hash.ToLower() + '  LUMEN.exe' | Set-Content -Encoding ascii SHA256SUMS.txt
           @{schema=1;version=$tag;name='LUMEN.exe';size=(Get-Item LUMEN.exe).Length;sha256=(Get-FileHash LUMEN.exe -Algorithm SHA256).Hash.ToLower()} | ConvertTo-Json -Compress | Set-Content -Encoding ascii update-manifest.json
       - uses: actions/upload-artifact@v4

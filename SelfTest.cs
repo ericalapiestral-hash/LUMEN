@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace Lumen {
  static class SelfTest {
   public static int Run(){try{
-   if(FileVersionInfo.GetVersionInfo(System.Windows.Forms.Application.ExecutablePath).FileVersion!="5.1.1.0")return 1;
+   if(FileVersionInfo.GetVersionInfo(System.Windows.Forms.Application.ExecutablePath).FileVersion!="5.2.0.0")return 1;
    if(Tone.Names.Length!=Tone.Default.Length||Tone.Min.Length!=Tone.Default.Length||Tone.Max.Length!=Tone.Default.Length)return 2;
    foreach(int[] p in Tone.PresetValues){if(Tone.Pack(Tone.Parse(Tone.Pack(p)))!=Tone.Pack(p))return 3;for(int c=0;c<3;c++){double prev=-1;for(int i=0;i<=255;i++){double x=Tone.Eval(i/255.0,c,p);if(double.IsNaN(x)||x<0||x>1||x<prev-1e-9)return 4;prev=x;}}}
    for(int i=0;i<=255;i++)if(Math.Abs(Tone.Eval(i/255.0,0,Tone.Default)-i/255.0)>1e-9)return 5;
@@ -20,6 +20,8 @@ namespace Lumen {
    if(Math.Abs(SystemMetrics.Cpu(40,80,20,0,0,0)-60)>0.001)return 16;
    if(!PowerLease.ShouldRestore(PowerLease.High,PowerLease.High)||PowerLease.ShouldRestore(Guid.Empty,PowerLease.High))return 17;
    string root=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"Lumen-clean-test-"+Guid.NewGuid().ToString("N"));try{System.IO.Directory.CreateDirectory(root);string tmp=System.IO.Path.Combine(root,"temp");System.IO.Directory.CreateDirectory(tmp);string old=System.IO.Path.Combine(tmp,"old.tmp");System.IO.File.WriteAllText(old,"test");System.IO.File.SetLastWriteTimeUtc(old,DateTime.UtcNow.AddDays(-31));var q=new Quarantine(root,tmp);var entries=q.Scan(true);if(entries.Count!=1||!Quarantine.SafeLeaf(old,tmp)||Quarantine.SafeLeaf(System.IO.Path.Combine(root,"outside.tmp"),tmp))return 18;string folder=q.Move(entries[0]);if(System.IO.File.Exists(old)||q.Entries().Count!=1)return 19;q.Restore(folder);if(System.IO.File.ReadAllText(old)!="test"||q.Entries().Count!=0)return 20;}finally{try{System.IO.Directory.Delete(root,true);}catch{}}
+   var parser=new LiveCsv(42,true);var now=DateTime.UtcNow;parser.Feed("Application,ProcessID,SwapChainAddress,MsBetweenPresents",now);parser.Feed("game.exe,42,A,10",now);parser.Feed("game.exe,42,A,20",now);parser.Feed("other.exe,43,A,1",now);parser.Feed("game.exe,42,B,5",now);var live=parser.Snapshot(now);if(live==null||live.Count!=2||Math.Abs(live.Fps-1000.0/15)>0.01||parser.Snapshot(now.AddSeconds(4))!=null||parser.Complete().Count!=2)return 21;
+   if(EmbeddedPresentMon.Available){using(var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("Lumen.PresentMon.exe"))using(var sha=System.Security.Cryptography.SHA256.Create()){if(!string.Equals(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-",""),EmbeddedPresentMon.Digest,StringComparison.OrdinalIgnoreCase))return 22;}using(var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("Lumen.PresentMon.License")){if(stream==null)return 23;}}
    return 0;
   }catch{return 99;}}
  }

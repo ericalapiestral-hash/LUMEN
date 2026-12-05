@@ -34,8 +34,8 @@ namespace Lumen {
  internal sealed class PerformancePanel:UserControl {
   [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
   readonly Func<IntPtr> gameWindow; readonly Action openAmd; readonly PriorityLease lease=new PriorityLease();
-  readonly CheckBox boost,vrr;readonly NumericUpDown refresh;readonly TextBox host,pmPath;readonly Label game,priority,ping,frames,cap;readonly Button probe,capture;readonly BackgroundWorker network=new BackgroundWorker(),benchmark=new BackgroundWorker();
-  DateTime next=DateTime.MinValue;uint attempted;FrameSummary latest;PingSummary recentPing;string recentTarget="";DateTime frameAt,pingAt;WorkspaceUi.CardGrid grid;public bool NetworkVisible{get;private set;}public string LatestFrameText{get{return latest==null?"FPS · 측정 전":"FPS · "+latest.Fps.ToString("0.0")+" (최근 "+frameAt.ToString("HH:mm")+")";}}public string LatestPingText{get{return recentPing==null?"핑 · 측정 전":recentPing.Received==0?"ICMP · 응답 없음":"ICMP · "+recentPing.Mean.ToString("0.0")+" ms / "+recentTarget+" ("+pingAt.ToString("HH:mm")+")";}} volatile bool closing; bool refreshing;
+  readonly CheckBox boost,vrr,liveAuto,liveOverlay;readonly NumericUpDown refresh;readonly TextBox host;readonly Label game,priority,ping,frames,cap;readonly Button probe,capture;readonly BackgroundWorker network=new BackgroundWorker();readonly LiveCapture live=new LiveCapture();uint manualPending,livePid;DateTime retryAfter;FrameSummary liveNow;bool suspended;bool lastFailure;public bool AutoMeasure{get{return liveAuto.Checked;}set{liveAuto.Checked=value;}}public bool ShowFrameOverlay{get{return liveOverlay.Checked;}set{liveOverlay.Checked=value;}}public FrameSummary CurrentFrames{get{return liveNow;}}
+  DateTime next=DateTime.MinValue;uint attempted;FrameSummary latest;PingSummary recentPing;string recentTarget="";DateTime frameAt,pingAt;WorkspaceUi.CardGrid grid;public bool NetworkVisible{get;private set;}public string LatestFrameText{get{return liveNow!=null?"FPS · "+liveNow.Fps.ToString("0.0")+" (실시간)":latest==null?"FPS · 측정 전":"FPS · "+latest.Fps.ToString("0.0")+" (최근 측정 "+frameAt.ToString("HH:mm")+")";}}public string LatestPingText{get{return recentPing==null?"핑 · 측정 전":recentPing.Received==0?"ICMP · 응답 없음":"ICMP · "+recentPing.Mean.ToString("0.0")+" ms / "+recentTarget+" ("+pingAt.ToString("HH:mm")+")";}} volatile bool closing; bool refreshing;
   public PerformancePanel(Func<IntPtr> getGame,Action amd){gameWindow=getGame;openAmd=amd;Dock=DockStyle.Fill;BackColor=Studio.Bg;ForeColor=Studio.Ink;
    var panel=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new Padding(4)};Controls.Add(panel);
    panel.Controls.Add(Heading("성능 / 네트워크",16));panel.Controls.Add(TextLine("게임을 변경하거나 DLL을 삽입하지 않는 성능 도구입니다.",40));
@@ -43,10 +43,11 @@ namespace Lumen {
    panel.Controls.Add(Heading("프레임 안정화",12));boost=new CheckBox{Text="게임 CPU 우선순위 Above Normal (선택)",Width=385,Height=30,ForeColor=Studio.Ink};panel.Controls.Add(boost);priority=TextLine("꺼짐 · 게임 종료/옵션 해제 시 복원",48);panel.Controls.Add(priority);boost.CheckedChanged+=delegate{attempted=0;if(!boost.Checked)lease.Dispose();next=DateTime.MinValue;Pulse();};
    panel.Controls.Add(TextLine("CPU 경합 시 도움이 될 수 있으나 FPS 증가를 보장하지 않습니다. High/Realtime 및 강제 프로세스 종료는 사용하지 않습니다.",62));
    panel.Controls.Add(Heading("프레임 측정 · PresentMon",12));
-   pmPath=new TextBox{Width=385,ReadOnly=true,BackColor=Studio.Surface,ForeColor=Studio.Ink,Text=""};panel.Controls.Add(pmPath);
-   panel.Controls.Add(ButtonFor("PresentMon 공식 다운로드 페이지",delegate{OpenLink("https://github.com/GameTechDev/PresentMon/releases");}));
-   panel.Controls.Add(ButtonFor("PresentMon 콘솔 EXE 선택",delegate{using(var d=new OpenFileDialog{Filter="PresentMon console executable (*.exe)|*.exe"}){if(d.ShowDialog()==DialogResult.OK){pmPath.Text=d.FileName;}}}));
-   capture=ButtonFor("현재 게임 15초 측정 (게임으로 돌아가기)",delegate{StartCapture();});panel.Controls.Add(capture);
+   panel.Controls.Add(TextLine("PresentMon 2.6.1 내장 · 별도 설치 및 경로 선택 불필요. ETW 측정 권한이 필요할 수 있습니다.",58));
+   liveAuto=new CheckBox{Text="게임 감지 시 자동 프레임 측정",Width=385,Height=32,Checked=true,ForeColor=Studio.Ink};panel.Controls.Add(liveAuto);
+   liveOverlay=new CheckBox{Text="게임 위에 FPS / 프레임타임 표시",Width=385,Height=32,Checked=false,ForeColor=Studio.Ink};panel.Controls.Add(liveOverlay);
+   liveAuto.CheckedChanged+=delegate{if(!liveAuto.Checked&&live.Running&&!live.Manual)live.Stop();retryAfter=DateTime.MinValue;};
+   capture=ButtonFor("현재 게임 15초 측정 (게임으로 돌아가기)",delegate{StartCapture();});panel.Controls.Add(capture);panel.Controls.Add(ButtonFor("측정 중지",delegate{liveAuto.Checked=false;manualPending=0;live.Stop();}));
    panel.Controls.Add(ButtonFor("PresentMon CSV 불러오기",delegate{using(var d=new OpenFileDialog{Filter="CSV (*.csv)|*.csv"}){if(d.ShowDialog()==DialogResult.OK){try{SetFrames(FrameSummary.Read(d.FileName,0));}catch(Exception e){frames.Text=e.Message;}}}}));
    frames=TextLine("측정 전 · FPS / 1% low / P95 / P99",72);panel.Controls.Add(frames);
    var row=new FlowLayoutPanel{Width=385,Height=37,WrapContents=false};row.Controls.Add(new Label{Text="모니터 Hz",Width=95,Height=26,ForeColor=Studio.Ink});refresh=new NumericUpDown{Minimum=30,Maximum=500,Value=60,Width=70,BackColor=Studio.Surface,ForeColor=Studio.Ink};row.Controls.Add(refresh);vrr=new CheckBox{Text="FreeSync / VRR",Width=155,Height=26,ForeColor=Studio.Ink};row.Controls.Add(vrr);panel.Controls.Add(row);
@@ -58,8 +59,7 @@ namespace Lumen {
    panel.Controls.Add(TextLine("지터/손실이 높으면 유선 연결, 업로드/다운로드 중단, 공유기 부하를 확인하세요. DNS 변경만으로 게임 핑이 줄어들지는 않습니다.",65));
    network.DoWork+=delegate(object o,DoWorkEventArgs e){var data=new List<long>();using(var p=new Ping()){for(int i=0;i<12&&!closing;i++){try{var reply=p.Send((string)e.Argument,1000);data.Add(reply.Status==IPStatus.Success?reply.RoundtripTime:-1);}catch(PingException){data.Add(-1);}if(i<11)Thread.Sleep(250);}}e.Result=PingSummary.Calculate(data);};
    network.RunWorkerCompleted+=delegate(object o,RunWorkerCompletedEventArgs e){if(closing||IsDisposed)return;probe.Enabled=true;if(e.Error!=null)ping.Text=e.Error.Message;else{recentPing=(PingSummary)e.Result;pingAt=DateTime.Now;ping.Text=recentPing.Display();}};
-   benchmark.DoWork+=delegate(object o,DoWorkEventArgs e){var args=(object[])e.Argument;string exe=(string)args[0];uint pid=(uint)args[1];string dir=Path.Combine(UpdateEngine.Home,"benchmarks");Directory.CreateDirectory(dir);string csv=Path.Combine(dir,"frames-"+Guid.NewGuid().ToString("N")+".csv");var si=new ProcessStartInfo(exe,"--process_id "+pid+" --output_file \""+csv+"\" --delay 3 --timed 15 --terminate_after_timed --v1_metrics --no_console_stats --session_name LUMEN-"+Guid.NewGuid().ToString("N")){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Path.GetDirectoryName(exe)};using(var p=Process.Start(si)){if(p==null)throw new IOException("PresentMon 실행 실패");var clock=Stopwatch.StartNew();while(!p.WaitForExit(250)){if(closing||clock.ElapsedMilliseconds>45000){try{p.Kill();}catch{}throw new IOException("측정 종료 또는 시간 초과");}}if(p.ExitCode!=0)throw new IOException("PresentMon 종료 코드 "+p.ExitCode+" · ETW 권한/버전 확인");}e.Result=FrameSummary.Read(csv,pid);};
-   benchmark.RunWorkerCompleted+=delegate(object o,RunWorkerCompletedEventArgs e){if(closing||IsDisposed)return;capture.Enabled=true;if(e.Error!=null)frames.Text=e.Error.Message;else SetFrames((FrameSummary)e.Result);};grid=WorkspaceUi.Cardify(panel,WorkspaceUi.IsHeading);ShowNetwork(false);
+   grid=WorkspaceUi.Cardify(panel,WorkspaceUi.IsHeading);ShowNetwork(false);
   }
   public void ShowNetwork(bool network){NetworkVisible=network;grid.SelectGroups(i=>network?i==3:i!=3);}
   static Label Heading(string text,int size){return new Label{Text=text,Width=385,Height=36,ForeColor=Studio.Accent,Font=new Font("Malgun Gothic",size,FontStyle.Bold)};}
@@ -72,14 +72,24 @@ namespace Lumen {
    if(lease.Active&&!lease.IsFor(pid))lease.Dispose();
    if(pid==0)attempted=0;
    if(boost.Checked&&pid!=0&&attempted!=pid){attempted=pid;lease.Start(pid);}
-   priority.Text=boost.Checked?lease.State:lease.Active?lease.State:"꺼짐 · 기존 우선순위 유지";
+   priority.Text=boost.Checked?lease.State:lease.Active?lease.State:"꺼짐 · 기존 우선순위 유지";PulseCapture(pid);
   }
   void StartPing(){if(network.IsBusy||closing)return;string target=host.Text.Trim();IPAddress address;if(!IPAddress.TryParse(target,out address)&&Uri.CheckHostName(target)!=UriHostNameType.Dns){ping.Text="IP 또는 호스트 이름을 입력하세요.";return;}probe.Enabled=false;recentTarget=target;recentPing=null;ping.Text="ICMP 측정 중 · "+target;network.RunWorkerAsync(target);}
   static string Gateway(){foreach(var n in NetworkInterface.GetAllNetworkInterfaces()){if(n.OperationalStatus!=OperationalStatus.Up||n.NetworkInterfaceType==NetworkInterfaceType.Loopback)continue;foreach(var g in n.GetIPProperties().GatewayAddresses){if(g.Address.AddressFamily==System.Net.Sockets.AddressFamily.InterNetwork&&!g.Address.Equals(IPAddress.Any))return g.Address.ToString();}}throw new IOException("IPv4 기본 게이트웨이를 찾지 못했습니다.");}
-  void StartCapture(){if(benchmark.IsBusy||closing)return;uint pid=GamePid();if(pid==0){frames.Text="게임을 한 번 실행한 뒤 다시 측정하세요.";return;}if(!File.Exists(pmPath.Text)){frames.Text="공식 PresentMon 콘솔 EXE를 선택하세요.";return;}capture.Enabled=false;frames.Text="3초 뒤 15초간 측정 · 게임으로 돌아가세요.";benchmark.RunWorkerAsync(new object[]{pmPath.Text,pid});}
+  void StartCapture(){if(closing||suspended)return;uint pid=GamePid();if(pid==0){frames.Text="게임을 먼저 실행하세요.";return;}manualPending=pid;retryAfter=DateTime.MinValue;if(live.Running)live.Stop();frames.Text="15초 측정 준비 · 게임으로 돌아가세요.";capture.Enabled=false;}
+  void PulseCapture(uint pid){if(suspended||UpdateEngine.Smoke)return;
+   if(livePid!=pid){livePid=pid;liveNow=null;latest=null;retryAfter=DateTime.MinValue;lastFailure=false;if(live.Running&&live.Target!=pid)live.Stop();if(manualPending!=pid)manualPending=0;}
+   if(pid==0){if(live.Running)live.Stop();liveNow=null;capture.Enabled=true;frames.Text="게임 대기 중 · 자동 측정 대기";return;}
+   if(live.Running){liveNow=live.Target==pid?live.Snapshot():null;frames.Text=liveNow==null?live.Status:string.Format("실시간 {0:0.0} FPS · 1% low {1:0.0} FPS\r\nP95 {2:0.0} ms · P99 {3:0.0} ms\r\n최근 3초 · {4}개 프레임",liveNow.Fps,liveNow.Low1,liveNow.P95,liveNow.P99,liveNow.Count);if(liveNow!=null&&!live.Manual){latest=liveNow;frameAt=DateTime.Now;RefreshCap();}return;}
+   liveNow=null;var final=live.TakeFinal();if(final!=null&&live.Target==pid)SetFrames(final);
+   if(live.Failed&&!lastFailure){lastFailure=true;retryAfter=DateTime.UtcNow.AddSeconds(30);frames.Text=live.Status+" · 30초 후 재시도";}
+   capture.Enabled=true;
+   if(manualPending==pid){manualPending=0;lastFailure=false;live.Start(pid,true);capture.Enabled=false;return;}
+   if(liveAuto.Checked&&DateTime.UtcNow>=retryAfter){lastFailure=false;live.Start(pid,false);}
+  }
   void SetFrames(FrameSummary f){latest=f;frameAt=DateTime.Now;frames.Text=string.Format("평균 {0:0.0} FPS · 1% low {1:0.0} FPS\r\nP95 {2:0.0} ms · P99 {3:0.0} ms\r\n프레임 샘플 {4}",f.Fps,f.Low1,f.P95,f.P99,f.Count);RefreshCap();}
   void RefreshCap(){if(latest==null)return;int n=FrameSummary.Suggest(latest.P95,(int)refresh.Value,vrr.Checked);cap.Text="추천 FPS 제한: "+n+" FPS · P95 기준 보수적 추정\r\n게임 설정에서 적용 후 다시 측정하세요.";}
-  public void Shutdown(){if(boost.Checked)boost.Checked=false;lease.Dispose();attempted=0;}
-  protected override void Dispose(bool disposing){if(disposing){closing=true;lease.Dispose();}base.Dispose(disposing);}
+  public void Shutdown(){suspended=true;manualPending=0;live.Shutdown();if(boost.Checked)boost.Checked=false;lease.Dispose();attempted=0;}
+  protected override void Dispose(bool disposing){if(disposing){closing=true;live.Shutdown();lease.Dispose();}base.Dispose(disposing);}
  }
 }

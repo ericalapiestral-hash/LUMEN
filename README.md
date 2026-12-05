@@ -1,6 +1,10 @@
-# LUMEN 5.1.1 — Gaming PC Studio
+# LUMEN 5.2.0 — Gaming PC Studio
 
 Windows 10/11, .NET Framework 4.8. SDR display gamma control, not GPU frame injection. Source build; run Start_LUMEN.cmd in a writable folder. Existing v2 profiles remain in %LOCALAPPDATA%\LUMEN\settings-v2.xml. Exit older versions via tray before launching.
+
+## 5.2.0 내장 실시간 프레임 엔진
+
+PresentMon 2.6.1 x64 공식 콘솔 바이너리를 SHA-256 검증 후 EXE 리소스에 내장합니다. MIT 라이선스는 내장 및 ZIP에 포함됩니다. 별도 설치/경로 지정 불필요. 자동 측정은 등록/감지 게임에 한정되며 60초 단위 수집을 이어갑니다. 3초 구간의 present 간격 기준 FPS/P95/P99/1% low를 표시하며 실제 디스플레이 표시 FPS와 다를 수 있습니다. 수동 15초 벤치마크 및 CSV 읽기 유지. FPS HUD는 기본 꺼짐이며 외부 비활성 창이라 독점 전체화면에서 보이지 않을 수 있습니다. ETW 권한이 없으면 측정 실패로 표시하고 권한을 강제 변경하지 않습니다. 사용자 그룹/관리자 권한에 따라 측정이 제한됩니다. CI는 CLI/해시/파서/기존 UI/업데이트를 확인하며 실제 게임 ETW 성능은 별도 검증이 필요합니다.
 
 ## 5.1.1 대시보드 마무리
 
