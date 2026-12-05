@@ -1,6 +1,10 @@
-# LUMEN 4.3.0 — Game Color Studio
+# LUMEN 4.3.1 — Game Color Studio
 
 Windows 10/11, .NET Framework 4.8. SDR display gamma control, not GPU frame injection. Source build; run Start_LUMEN.cmd in a writable folder. Existing v2 profiles remain in %LOCALAPPDATA%\LUMEN\settings-v2.xml. Exit older versions via tray before launching.
+
+## 4.3.1 업데이트 경로 복구
+
+현재 프로세스의 실행 경로, Windows Forms 경로 및 실행 어셈블리 경로를 확인합니다. 다운로드는 실행 위치와 무관하게 `%LOCALAPPDATA%\LUMEN\updates`에 저장합니다. 기존 파일이 이동·삭제되었거나 경로에 쓰기 권한이 없으면 `%LOCALAPPDATA%\LUMEN\app\LUMEN.exe`에 안전하게 새로 설치하고 실행합니다. 기존 복사본이 있으면 별도의 복구 폴더를 사용합니다. 다른 폴더에 있는 무관한 실행 파일을 무작위로 검색하거나 덮어쓰지 않습니다. 기존 설정은 유지합니다. Windows CI는 일반 교체, 롤백, 기존 실행 파일 없이 새 위치에 설치하는 경우를 검사합니다.
 
 ## 4.3.0 게임 오버레이
 
