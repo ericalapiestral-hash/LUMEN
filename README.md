@@ -1,6 +1,10 @@
-# LUMEN 4.1.1 — Game Color Studio
+# LUMEN 4.2.0 — Game Color Studio
 
 Windows 10/11, .NET Framework 4.8. SDR display gamma control, not GPU frame injection. Source build; run Start_LUMEN.cmd in a writable folder. Existing v2 profiles remain in %LOCALAPPDATA%\LUMEN\settings-v2.xml. Exit older versions via tray before launching.
+
+## 4.2.0 업데이트 시스템
+
+Connector 방식의 PowerShell 도우미를 사용합니다. API/매니페스트 fallback, SHA-256과 크기 및 버전 검증, 다운로드 재시도·취소, 도우미 준비 확인, 이전 프로세스 종료 대기, 새 프로세스 시작 신호, 실패 시 롤백, 성공 시 백업 제거, 로그를 지원합니다. 파일 이름이 바뀌어도 현재 프로세스 경로를 사용합니다. 이전 버전의 업데이트 도우미가 실패하면 최신 EXE를 한 번 직접 내려받아 실행하세요. 로그: `%LOCALAPPDATA%\LUMEN\update.log`. Windows CI는 실제 EXE 교체와 실패 복원을 검사합니다.
 
 ## 4.1.1 Alt+Tab 개선
 
