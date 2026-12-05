@@ -1,6 +1,10 @@
-# LUMEN 5.1.0 — Gaming PC Studio
+# LUMEN 5.1.1 — Gaming PC Studio
 
 Windows 10/11, .NET Framework 4.8. SDR display gamma control, not GPU frame injection. Source build; run Start_LUMEN.cmd in a writable folder. Existing v2 profiles remain in %LOCALAPPDATA%\LUMEN\settings-v2.xml. Exit older versions via tray before launching.
+
+## 5.1.1 대시보드 마무리
+
+대시보드의 상태 항목을 6개 카드로 묶고 작은 창에서는 메뉴를 자동으로 접습니다. UI 테스트에서 카드 그룹 수를 함께 검사합니다.
 
 ## 5.1.0 UI/UX 개편
 
