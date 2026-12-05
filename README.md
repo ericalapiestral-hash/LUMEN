@@ -1,6 +1,10 @@
-# LUMEN 4.4.0 — Game Color Studio
+# LUMEN 4.4.1 — Game Color Studio
 
 Windows 10/11, .NET Framework 4.8. SDR display gamma control, not GPU frame injection. Source build; run Start_LUMEN.cmd in a writable folder. Existing v2 profiles remain in %LOCALAPPDATA%\LUMEN\settings-v2.xml. Exit older versions via tray before launching.
+
+## 4.4.1 SCP:SL 호환 진단
+
+SCPSL.exe를 FPS 게임으로 자동 감지합니다. Ctrl+Alt+F11로 모든 LUMEN 오버레이를 숨길 수 있습니다. 단축키 수신 여부 및 외부 창의 표시 요청과 닫기 상태는 업데이트 로그와 진단 정보에서 확인합니다. 창 표시 성공은 실제 독점 전체화면에서 보이는 것을 보장하지 않습니다. Windows 전체화면 최적화 사용 중지 옵션을 해제한 상태에서 게임을 재실행해 테스트하세요. 게임 설정을 자동으로 변경하거나 게임 코드에 삽입하지 않습니다.
 
 ## 4.4.0 추천 설정 및 Quick OSD
 
