@@ -1,6 +1,13 @@
-# LUMEN 4.0.0 — Game Color Studio
+# LUMEN 4.1.0 — Game Color Studio
 
 Windows 10/11, .NET Framework 4.8. SDR display gamma control, not GPU frame injection. Source build; run Start_LUMEN.cmd in a writable folder. Existing v2 profiles remain in %LOCALAPPDATA%\LUMEN\settings-v2.xml. Exit older versions via tray before launching.
+
+## 4.1 변경 사항
+
+- 사이드바, 실시간 상태, 사용자 지정 슬라이더, 실행 중인 창 선택, 진단 정보 복사.
+- 새 설정의 기본 적용 범위는 전체 디스플레이입니다. 이전 사용자 설정은 유지합니다.
+- 감마 읽기값 확인, 불일치 시 한 번 재적용. 읽기값 일치는 실제 게임 화면에 반영됨을 보장하지 않습니다.
+- AMD ADLX 직접 제어와 독점 전체화면 오버레이 및 HDR은 미지원입니다.
 
 ## 전체화면
 
@@ -25,7 +32,7 @@ optional-reshade/LUMEN.fx는 공식 ReShade(https://reshade.me/)를 이미 지�
 
 ## GitHub 배포
 
-예정 저장소: ericalapiestral-hash/LUMEN (공개). 기존 다른 저장소에 덮어쓰지 않습니다. Git for Windows와 GitHub CLI를 설치하고 `gh auth login`을 수행한 뒤 Publish_GitHub.cmd를 실행합니다. 공개 여부 확인 후 새 저장소(또는 비어 있는 공개 저장소)에 소스와 v4.0.0 태그를 푸시합니다. 기존 커밋이 있는 저장소에는 덮어쓰지 않습니다. 워크플로 권한/정책 문제나 빌드 실패가 있으면 Actions 로그를 확인하세요. 초기 커밋에는 git 사용자 이름과 이메일 설정이 필요할 수 있습니다. 공개 저장소를 만들기 원하지 않으면 실행하지 마세요. 비공개 릴리스 업데이트는 현재 미지원입니다.
+예정 저장소: ericalapiestral-hash/LUMEN (공개). 기존 다른 저장소에 덮어쓰지 않습니다. Git for Windows와 GitHub CLI를 설치하고 `gh auth login`을 수행한 뒤 Publish_GitHub.cmd를 실행합니다. 공개 여부 확인 후 새 저장소(또는 비어 있는 공개 저장소)에 소스와 v4.1.0 태그를 푸시합니다. 기존 커밋이 있는 저장소에는 덮어쓰지 않습니다. 워크플로 권한/정책 문제나 빌드 실패가 있으면 Actions 로그를 확인하세요. 초기 커밋에는 git 사용자 이름과 이메일 설정이 필요할 수 있습니다. 공개 저장소를 만들기 원하지 않으면 실행하지 마세요. 비공개 릴리스 업데이트는 현재 미지원입니다.
 
 ### GitHub 웹 업로드 (CLI 없이)
 
@@ -46,4 +53,4 @@ Windows 컴파일, 실제 RX 5700 XT 및 독점 전체화면, GitHub 릴리스 �
 
 ## 검증 범위
 
-4.0.0은 소스 배포용입니다. GitHub Actions의 `--self-test`는 버전, 프리셋 직렬화, 기본 보정값, 보정 곡선 범위 및 단조성을 점검합니다. 실제 모니터 출력과 게임 호환성 검증은 Windows에서 별도로 해야 합니다. ADLX 직접 연동, HDR 및 온라인 게임 독점 전체화면용 렌더링 오버레이는 미구현입니다.
+4.1.0은 소스 배포용입니다. GitHub Actions의 `--self-test`는 버전, 프리셋 직렬화, 기본 보정값, 보정 곡선 범위 및 단조성을 점검합니다. 실제 모니터 출력과 게임 호환성 검증은 Windows에서 별도로 해야 합니다. ADLX 직접 연동, HDR 및 온라인 게임 독점 전체화면용 렌더링 오버레이는 미구현입니다.

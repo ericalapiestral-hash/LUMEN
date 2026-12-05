@@ -8,16 +8,16 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using System.Collections.Generic;
 using System.Reflection;
-[assembly: AssemblyVersion("4.0.0.0")]
-[assembly: AssemblyFileVersion("4.0.0.0")]
+[assembly: AssemblyVersion("4.1.0.0")]
+[assembly: AssemblyFileVersion("4.1.0.0")]
 namespace Lumen {
  sealed class ReleaseInfo { public Version Version; public string Url, Hash; public long Size; }
  sealed class TimedClient:WebClient {protected override WebRequest GetWebRequest(Uri address){var r=base.GetWebRequest(address);r.Timeout=20000;var h=r as HttpWebRequest;if(h!=null)h.ReadWriteTimeout=20000;return r;}}
  static class UpdateEngine {
   // Public releases only. No GitHub credential is read or stored.
   const string Repo="ericalapiestral-hash/LUMEN";
-  static readonly Version Current=new Version(4,0,0,0);
-  static TimedClient Client(){ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;var c=new TimedClient();c.Headers[HttpRequestHeader.UserAgent]="LUMEN/4.0.0";return c;}
+  static readonly Version Current=new Version(4,1,0,0);
+  static TimedClient Client(){ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;var c=new TimedClient();c.Headers[HttpRequestHeader.UserAgent]="LUMEN/4.1.0";return c;}
   public static ReleaseInfo Check(){using(var c=Client()){
    var json=new JavaScriptSerializer().DeserializeObject(c.DownloadString("https://api.github.com/repos/"+Repo+"/releases/latest")) as Dictionary<string,object>;
    if(json==null)throw new IOException("Invalid GitHub response");var tag=Convert.ToString(json["tag_name"]);if(!Regex.IsMatch(tag,@"^v\d+\.\d+\.\d+$"))throw new IOException("Unexpected release tag");
