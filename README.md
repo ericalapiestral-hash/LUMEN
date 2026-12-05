@@ -1,6 +1,10 @@
-# LUMEN 5.4.0 — Gaming PC Studio
+# LUMEN 5.5.0 — Gaming PC Studio
 
 Windows 10/11, .NET Framework 4.8. SDR display gamma control, not GPU frame injection. Source build; run Start_LUMEN.cmd in a writable folder. Existing v2 profiles remain in %LOCALAPPDATA%\LUMEN\settings-v2.xml. Exit older versions via tray before launching.
+
+## 5.5.0 성능 자동화 및 실측 비교
+
+15개 Windows 최적화 항목, AC/논리 CPU/Wi-Fi 기반 추천과 성능·최대 성능 테스트 프리셋. CPU boost/EPP 및 Wi-Fi AC 전원 설정 추가. 최대 성능은 선택 적용이며 온도/소비전력 및 하드웨어 제한에 따라 결과가 달라집니다. 게임 감지 시 선택형 고성능 전원 계획 및 Above Normal CPU 우선순위, 정상 종료 시 복원. 현재 사용자 Run 시작 항목을 하나씩 백업/등록 해제/복원하고 실행 중인 일반 창 앱에 사용자 확인 후 정상 종료 요청. 강제 RAM 비우기/프로세스 종료 및 보안 서비스 변경 없음. 동일 게임 프로세스에서 A/B 15초 측정 결과 비교. 실제 장면의 일치 및 효과는 사용자 검증 필요. 전원/CPU 옵션은 기본 꺼짐. CI는 격리된 테스트 레지스트리 및 추천/비교 로직 검사.
 
 ## 5.4.0 실제 Windows 최적화
 
