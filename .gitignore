@@ -1,0 +1,4 @@
+LUMEN.exe
+*.bak
+.LUMEN-update-*.exe
+*.zip
