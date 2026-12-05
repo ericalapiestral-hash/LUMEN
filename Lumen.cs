@@ -52,6 +52,7 @@ namespace Lumen {
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
   [DllImport("user32.dll")] static extern bool IsWindow(IntPtr hwnd);
   [DllImport("user32.dll",SetLastError=true)] static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int cx,int cy,uint flags);
+  [DllImport("user32.dll",EntryPoint="GetWindowLongW")] static extern int GetWindowLong(IntPtr hwnd,int index);
   [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hwnd,uint msg,IntPtr w,IntPtr l);
   [DllImport("user32.dll",SetLastError=true)] static extern bool RegisterHotKey(IntPtr hwnd,int id,uint mod,uint key);
   [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr hwnd,int id);
@@ -188,7 +189,7 @@ namespace Lumen {
   void HidePanel(bool returnGame){CloseOverlay();Hide();}
   void OpenDesktop(){CloseOverlay();TopMost=false;ShowInTaskbar=true;FormBorderStyle=FormBorderStyle.Sizable;Show();WindowState=FormWindowState.Normal;Activate();lastKey="";}
   internal static bool OverlayStyleOk(int style){return (style&0x08000000)!=0&&(style&0x80)!=0&&(style&0x40000)==0;}
-  internal bool TestOverlay(){if(overlayView!=null)overlayView.Dispose();overlayView=new OverlayView(this);try{overlayView.Present(Screen.PrimaryScreen.Bounds);Application.DoEvents();return overlayView.Visible&&OverlayStyleOk(overlayView.ExtendedStyle)&&SendMessage(overlayView.Handle,0x21,IntPtr.Zero,IntPtr.Zero).ToInt64()==3&&GetForegroundWindow()!=overlayView.Handle;}finally{overlayView.Hide();overlayView.Dispose();overlayView=null;}}
+  internal bool TestOverlay(){if(overlayView!=null)overlayView.Dispose();overlayView=new OverlayView(this);try{overlayView.Present(Screen.PrimaryScreen.Bounds);Application.DoEvents();int style=GetWindowLong(overlayView.Handle,-20);long mouse=SendMessage(overlayView.Handle,0x21,IntPtr.Zero,IntPtr.Zero).ToInt64();IntPtr fg=GetForegroundWindow();string report="visible="+overlayView.Visible+" style=0x"+style.ToString("X8")+" requested=0x"+overlayView.ExtendedStyle.ToString("X8")+" mouse="+mouse+" foreground="+fg+" overlay="+overlayView.Handle;UpdateEngine.Log(report);return overlayView.Visible&&OverlayStyleOk(style)&&mouse==3&&fg!=overlayView.Handle;}finally{overlayView.Hide();overlayView.Dispose();overlayView=null;}}
   sealed class OverlayView:Form {
    readonly Studio owner; string stamp="";int drag=-1;
    const int W=360,H=654;
