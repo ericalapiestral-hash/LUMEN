@@ -1,0 +1,84 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace Lumen {
+ internal sealed class PingSummary {
+  public int Sent, Received;public double Mean,Jitter,Loss;public long Min,Max;
+  internal static PingSummary Calculate(IList<long> data){var p=new PingSummary{Sent=data.Count};long sum=0,prev=-1;double diff=0;int pairs=0;foreach(long n in data){if(n<0){prev=-1;continue;}if(p.Received==0){p.Min=n;p.Max=n;}else{p.Min=Math.Min(p.Min,n);p.Max=Math.Max(p.Max,n);}p.Received++;sum+=n;if(prev>=0){diff+=Math.Abs(n-prev);pairs++;}prev=n;}p.Mean=p.Received==0?0:sum/(double)p.Received;p.Jitter=pairs==0?double.NaN:diff/pairs;p.Loss=p.Sent==0?0:100.0*(p.Sent-p.Received)/p.Sent;return p;}
+  public string Display(){return Received==0?"응답 없음 · 손실 "+Loss.ToString("0")+"%":string.Format("평균 {0:0.0} ms  ·  최소/최대 {1}/{2} ms\r\n지터 {3} ms  ·  ICMP 손실 {4:0.0}% ({5}/{6})",Mean,Min,Max,double.IsNaN(Jitter)?"—":Jitter.ToString("0.0"),Loss,Sent-Received,Sent);}
+ }
+ internal sealed class FrameSummary {
+  public int Count; public double Fps,P95,P99,Low1; 
+  internal static FrameSummary Calculate(IEnumerable<double> times){var a=times.Where(x=>!double.IsNaN(x)&&!double.IsInfinity(x)&&x>0&&x<=10000).OrderBy(x=>x).ToArray();if(a.Length<2)throw new IOException("유효한 프레임 샘플이 부족합니다.");int n=Math.Max(1,(int)Math.Ceiling(a.Length*.01));return new FrameSummary{Count=a.Length,Fps=1000/a.Average(),P95=a[(int)Math.Ceiling(a.Length*.95)-1],P99=a[(int)Math.Ceiling(a.Length*.99)-1],Low1=1000/a.Skip(a.Length-n).Average()};}
+  internal static int Suggest(double p95,int hz,bool vrr){if(double.IsNaN(p95)||p95<=0||hz<30)return 0;int limit=Math.Min(hz-(vrr?3:0),(int)Math.Floor(1000/p95));if(limit<20)return Math.Max(1,limit);return Math.Max(5,limit/5*5);}
+  internal static FrameSummary Read(string path,uint pid){var info=new FileInfo(path);if(!info.Exists||info.Length>80*1024*1024)throw new IOException("CSV 파일 없음 또는 크기 초과");var groups=new Dictionary<string,List<double>>(StringComparer.OrdinalIgnoreCase);using(var reader=new StreamReader(path)){var first=reader.ReadLine();if(first==null)throw new IOException("빈 CSV");var header=first.Split(',').Select(x=>x.Trim().Trim('"')).ToArray();int ti=Array.FindIndex(header,x=>x.Equals("MsBetweenPresents",StringComparison.OrdinalIgnoreCase)||x.Equals("MsBetweenAppPresents",StringComparison.OrdinalIgnoreCase));int pi=Array.FindIndex(header,x=>x.Equals("ProcessID",StringComparison.OrdinalIgnoreCase));int si=Array.FindIndex(header,x=>x.Equals("SwapChainAddress",StringComparison.OrdinalIgnoreCase));if(ti<0)throw new IOException("PresentMon 프레임 간격 열 없음");string line;int rows=0;while((line=reader.ReadLine())!=null){if(++rows>1000000)throw new IOException("CSV 행 수 초과");var cols=line.Split(',');if(ti>=cols.Length||(pi>=cols.Length)||(si>=cols.Length))continue;string p=pi>=0?cols[pi].Trim().Trim('"'):"";if(pid!=0&&p!=pid.ToString(CultureInfo.InvariantCulture))continue;double v;if(!double.TryParse(cols[ti].Trim().Trim('"'),NumberStyles.Float,CultureInfo.InvariantCulture,out v)||double.IsNaN(v)||double.IsInfinity(v)||v<=0||v>10000)continue;string key=p+"|"+(si>=0?cols[si]:"default");List<double> list;if(!groups.TryGetValue(key,out list)){list=new List<double>();groups[key]=list;}list.Add(v);}}if(groups.Count==0)throw new IOException("대상 프로세스의 프레임 데이터 없음");return Calculate(groups.Values.OrderByDescending(x=>x.Count).First());}
+ }
+ internal sealed class PriorityLease:IDisposable {
+  Process process; ProcessPriorityClass original; public string State="꺼짐";
+  public bool Active{get{return process!=null;}}
+  public bool Start(uint pid){if(process!=null)return false;Process p=null;try{p=Process.GetProcessById((int)pid);if(p.Id==Process.GetCurrentProcess().Id)throw new InvalidOperationException("LUMEN 자체는 변경하지 않습니다.");var old=p.PriorityClass;if(old!=ProcessPriorityClass.Normal){State="기존 우선순위 유지: "+old;return false;}p.PriorityClass=ProcessPriorityClass.AboveNormal;original=old;process=p;p=null;State="Above Normal 적용";return true;}catch(Exception e){State="적용 불가: "+e.Message;return false;}finally{if(p!=null)p.Dispose();}}
+  public bool IsFor(uint pid){try{return process!=null&&!process.HasExited&&process.Id==(int)pid;}catch{return false;}}
+  public void Dispose(){if(process==null)return;try{if(!process.HasExited&&process.PriorityClass==ProcessPriorityClass.AboveNormal)process.PriorityClass=original;State="원래 우선순위 복원";}catch(Exception ex){State="복원 실패: "+ex.Message;UpdateEngine.Log(State);}finally{process.Dispose();process=null;}}
+ }
+ internal sealed class PerformancePanel:UserControl {
+  [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
+  readonly Func<IntPtr> gameWindow; readonly Action openAmd; readonly PriorityLease lease=new PriorityLease();
+  readonly CheckBox boost,vrr;readonly NumericUpDown refresh;readonly TextBox host,pmPath;readonly Label game,priority,ping,frames,cap;readonly Button probe,capture;readonly BackgroundWorker network=new BackgroundWorker(),benchmark=new BackgroundWorker();
+  DateTime next=DateTime.MinValue;uint attempted;FrameSummary latest; volatile bool closing; bool refreshing;
+  public PerformancePanel(Func<IntPtr> getGame,Action amd){gameWindow=getGame;openAmd=amd;Dock=DockStyle.Fill;BackColor=Studio.Bg;ForeColor=Studio.Ink;
+   var panel=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new Padding(4)};Controls.Add(panel);
+   panel.Controls.Add(Heading("성능 / 네트워크",16));panel.Controls.Add(TextLine("게임을 변경하거나 DLL을 삽입하지 않는 성능 도구입니다.",40));
+   game=TextLine("게임 대기 중",30);panel.Controls.Add(game);
+   panel.Controls.Add(Heading("프레임 안정화",12));boost=new CheckBox{Text="게임 CPU 우선순위 Above Normal (선택)",Width=385,Height=30,ForeColor=Studio.Ink};panel.Controls.Add(boost);priority=TextLine("꺼짐 · 게임 종료/옵션 해제 시 복원",48);panel.Controls.Add(priority);boost.CheckedChanged+=delegate{attempted=0;if(!boost.Checked)lease.Dispose();next=DateTime.MinValue;Pulse();};
+   panel.Controls.Add(TextLine("CPU 경합 시 도움이 될 수 있으나 FPS 증가를 보장하지 않습니다. High/Realtime 및 강제 프로세스 종료는 사용하지 않습니다.",62));
+   panel.Controls.Add(Heading("프레임 측정 · PresentMon",12));
+   pmPath=new TextBox{Width=385,ReadOnly=true,BackColor=Studio.Surface,ForeColor=Studio.Ink,Text=""};panel.Controls.Add(pmPath);
+   panel.Controls.Add(ButtonFor("PresentMon 공식 다운로드 페이지",delegate{OpenLink("https://github.com/GameTechDev/PresentMon/releases");}));
+   panel.Controls.Add(ButtonFor("PresentMon 콘솔 EXE 선택",delegate{using(var d=new OpenFileDialog{Filter="PresentMon console executable (*.exe)|*.exe"}){if(d.ShowDialog()==DialogResult.OK){pmPath.Text=d.FileName;}}}));
+   capture=ButtonFor("현재 게임 15초 측정 (게임으로 돌아가기)",delegate{StartCapture();});panel.Controls.Add(capture);
+   panel.Controls.Add(ButtonFor("PresentMon CSV 불러오기",delegate{using(var d=new OpenFileDialog{Filter="CSV (*.csv)|*.csv"}){if(d.ShowDialog()==DialogResult.OK){try{SetFrames(FrameSummary.Read(d.FileName,0));}catch(Exception e){frames.Text=e.Message;}}}}));
+   frames=TextLine("측정 전 · FPS / 1% low / P95 / P99",72);panel.Controls.Add(frames);
+   var row=new FlowLayoutPanel{Width=385,Height=37,WrapContents=false};row.Controls.Add(new Label{Text="모니터 Hz",Width=95,Height=26,ForeColor=Studio.Ink});refresh=new NumericUpDown{Minimum=30,Maximum=500,Value=60,Width=70,BackColor=Studio.Surface,ForeColor=Studio.Ink};row.Controls.Add(refresh);vrr=new CheckBox{Text="FreeSync / VRR",Width=155,Height=26,ForeColor=Studio.Ink};row.Controls.Add(vrr);panel.Controls.Add(row);
+   cap=TextLine("측정 후 안정적인 FPS 제한값을 추천합니다.",55);panel.Controls.Add(cap);refresh.ValueChanged+=delegate{RefreshCap();};vrr.CheckedChanged+=delegate{RefreshCap();};
+   panel.Controls.Add(ButtonFor("AMD Software · FreeSync / Chill / Anti-Lag",delegate{openAmd();}));panel.Controls.Add(ButtonFor("Windows 그래픽 설정 열기",delegate{OpenLink("ms-settings:display-advancedgraphics");}));panel.Controls.Add(ButtonFor("Windows 게임 모드 설정 열기",delegate{OpenLink("ms-settings:gaming-gamemode");}));
+   panel.Controls.Add(TextLine("추천 제한값은 게임 내 FPS 제한 또는 AMD Radeon Chill에서 직접 적용하세요. LUMEN이 드라이버 설정을 강제로 변경하지 않습니다.",65));
+   panel.Controls.Add(Heading("핑 / 지터 / 패킷 손실",12));host=new TextBox{Width=385,BackColor=Studio.Surface,ForeColor=Studio.Ink,Text="1.1.1.1"};panel.Controls.Add(host);panel.Controls.Add(TextLine("테스트 대상 IP 또는 호스트명 · 게임 서버 IP를 알고 있으면 입력하세요. ICMP 결과는 게임 내 UDP 핑과 다를 수 있습니다.",55));
+   probe=ButtonFor("네트워크 테스트 (12회)",delegate{StartPing();});panel.Controls.Add(probe);panel.Controls.Add(ButtonFor("기본 게이트웨이 테스트",delegate{try{host.Text=Gateway();StartPing();}catch(Exception e){ping.Text=e.Message;}}));ping=TextLine("측정 전",78);panel.Controls.Add(ping);
+   panel.Controls.Add(TextLine("지터/손실이 높으면 유선 연결, 업로드/다운로드 중단, 공유기 부하를 확인하세요. DNS 변경만으로 게임 핑이 줄어들지는 않습니다.",65));
+   network.DoWork+=delegate(object o,DoWorkEventArgs e){var data=new List<long>();using(var p=new Ping()){for(int i=0;i<12&&!closing;i++){try{var reply=p.Send((string)e.Argument,1000);data.Add(reply.Status==IPStatus.Success?reply.RoundtripTime:-1);}catch(PingException){data.Add(-1);}if(i<11)Thread.Sleep(250);}}e.Result=PingSummary.Calculate(data);};
+   network.RunWorkerCompleted+=delegate(object o,RunWorkerCompletedEventArgs e){if(closing||IsDisposed)return;probe.Enabled=true;ping.Text=e.Error!=null?e.Error.Message:((PingSummary)e.Result).Display();};
+   benchmark.DoWork+=delegate(object o,DoWorkEventArgs e){var args=(object[])e.Argument;string exe=(string)args[0];uint pid=(uint)args[1];string dir=Path.Combine(UpdateEngine.Home,"benchmarks");Directory.CreateDirectory(dir);string csv=Path.Combine(dir,"frames-"+Guid.NewGuid().ToString("N")+".csv");var si=new ProcessStartInfo(exe,"--process_id "+pid+" --output_file \""+csv+"\" --delay 3 --timed 15 --terminate_after_timed --v1_metrics --no_console_stats --session_name LUMEN-"+Guid.NewGuid().ToString("N")){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Path.GetDirectoryName(exe)};using(var p=Process.Start(si)){if(p==null)throw new IOException("PresentMon 실행 실패");var clock=Stopwatch.StartNew();while(!p.WaitForExit(250)){if(closing||clock.ElapsedMilliseconds>45000){try{p.Kill();}catch{}throw new IOException("측정 종료 또는 시간 초과");}}if(p.ExitCode!=0)throw new IOException("PresentMon 종료 코드 "+p.ExitCode+" · ETW 권한/버전 확인");}e.Result=FrameSummary.Read(csv,pid);};
+   benchmark.RunWorkerCompleted+=delegate(object o,RunWorkerCompletedEventArgs e){if(closing||IsDisposed)return;capture.Enabled=true;if(e.Error!=null)frames.Text=e.Error.Message;else SetFrames((FrameSummary)e.Result);};
+  }
+  static Label Heading(string text,int size){return new Label{Text=text,Width=385,Height=36,ForeColor=Studio.Accent,Font=new Font("Malgun Gothic",size,FontStyle.Bold)};}
+  static Label TextLine(string text,int height){return new Label{Text=text,Width=385,Height=height,ForeColor=Studio.Ink,TextAlign=ContentAlignment.MiddleLeft};}
+  static Button ButtonFor(string text,EventHandler click){var b=new Button{Text=text,Width=385,Height=34,BackColor=Studio.Surface,ForeColor=Studio.Ink,FlatStyle=FlatStyle.Flat};b.FlatAppearance.BorderSize=0;b.Click+=click;return b;}
+  static void OpenLink(string url){try{Process.Start(url);}catch(Exception e){MessageBox.Show(e.Message,"LUMEN");}}
+  uint GamePid(){uint pid=0;IntPtr h=gameWindow();if(h!=IntPtr.Zero)GetWindowThreadProcessId(h,out pid);return pid;}
+  public void Pulse(){if(closing||DateTime.UtcNow<next)return;next=DateTime.UtcNow.AddSeconds(1);uint pid=GamePid();string name="";if(pid>0){try{using(var p=Process.GetProcessById((int)pid))name=p.ProcessName;}catch{pid=0;}}
+   game.Text=pid==0?"게임 대기 중":"감지 게임 · "+name+" (PID "+pid+")";
+   if(lease.Active&&!lease.IsFor(pid))lease.Dispose();
+   if(pid==0)attempted=0;
+   if(boost.Checked&&pid!=0&&attempted!=pid){attempted=pid;lease.Start(pid);}
+   priority.Text=boost.Checked?lease.State:lease.Active?lease.State:"꺼짐 · 기존 우선순위 유지";
+  }
+  void StartPing(){if(network.IsBusy||closing)return;string target=host.Text.Trim();IPAddress address;if(!IPAddress.TryParse(target,out address)&&Uri.CheckHostName(target)!=UriHostNameType.Dns){ping.Text="IP 또는 호스트 이름을 입력하세요.";return;}probe.Enabled=false;ping.Text="ICMP 측정 중 · "+target;network.RunWorkerAsync(target);}
+  static string Gateway(){foreach(var n in NetworkInterface.GetAllNetworkInterfaces()){if(n.OperationalStatus!=OperationalStatus.Up||n.NetworkInterfaceType==NetworkInterfaceType.Loopback)continue;foreach(var g in n.GetIPProperties().GatewayAddresses){if(g.Address.AddressFamily==System.Net.Sockets.AddressFamily.InterNetwork&&!g.Address.Equals(IPAddress.Any))return g.Address.ToString();}}throw new IOException("IPv4 기본 게이트웨이를 찾지 못했습니다.");}
+  void StartCapture(){if(benchmark.IsBusy||closing)return;uint pid=GamePid();if(pid==0){frames.Text="게임을 한 번 실행한 뒤 다시 측정하세요.";return;}if(!File.Exists(pmPath.Text)){frames.Text="공식 PresentMon 콘솔 EXE를 선택하세요.";return;}capture.Enabled=false;frames.Text="3초 뒤 15초간 측정 · 게임으로 돌아가세요.";benchmark.RunWorkerAsync(new object[]{pmPath.Text,pid});}
+  void SetFrames(FrameSummary f){latest=f;frames.Text=string.Format("평균 {0:0.0} FPS · 1% low {1:0.0} FPS\r\nP95 {2:0.0} ms · P99 {3:0.0} ms\r\n프레임 샘플 {4}",f.Fps,f.Low1,f.P95,f.P99,f.Count);RefreshCap();}
+  void RefreshCap(){if(latest==null)return;int n=FrameSummary.Suggest(latest.P95,(int)refresh.Value,vrr.Checked);cap.Text="추천 FPS 제한: "+n+" FPS · P95 기준 보수적 추정\r\n게임 설정에서 적용 후 다시 측정하세요.";}
+  public void Shutdown(){if(boost.Checked)boost.Checked=false;lease.Dispose();attempted=0;}
+  protected override void Dispose(bool disposing){if(disposing){closing=true;lease.Dispose();}base.Dispose(disposing);}
+ }
+}

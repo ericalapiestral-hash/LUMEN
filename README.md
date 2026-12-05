@@ -1,6 +1,13 @@
-# LUMEN 4.4.1 — Game Color Studio
+# LUMEN 4.5.0 — Game Color Studio
 
 Windows 10/11, .NET Framework 4.8. SDR display gamma control, not GPU frame injection. Source build; run Start_LUMEN.cmd in a writable folder. Existing v2 profiles remain in %LOCALAPPDATA%\LUMEN\settings-v2.xml. Exit older versions via tray before launching.
+
+## 4.5.0 성능 / 네트워크
+
+- 성능 메뉴에서 선택형 Above Normal CPU 우선순위를 적용합니다. 기존 Normal만 변경하고 대상 변경/게임 종료/옵션 해제/프로그램 정상 종료 시 복원합니다. 접근 거부를 우회하지 않습니다. 기본 비활성입니다.
+- 공식 PresentMon 콘솔 EXE를 직접 지정하면 감지 게임을 15초 측정하거나 기존 CSV를 불러올 수 있습니다. 평균 FPS, 1% low(느린 1%의 평균 간격 역수), P95/P99 프레임 간격과 FPS 제한 추천을 표시합니다. PresentMon은 별도 설치이며 ETW 권한/버전이 필요할 수 있습니다. CSV에서는 샘플 수가 가장 많은 스왑체인을 분석합니다.
+- 네트워크 테스트는 사용자 시작 방식이며 지정 대상 또는 IPv4 기본 게이트웨이에 12회 ICMP 요청을 보내 RTT, 지터(연속 성공 샘플 차이 평균), 손실을 표시합니다. 게임 UDP 지연과 다르며 핑 감소를 보장하지 않습니다.
+- FreeSync/Chill/Anti-Lag 및 Windows 그래픽/게임 모드 설정 바로가기 제공. 추천 제한값을 자동으로 강제하지 않습니다. 독점 전체화면 오버레이 및 RX 5700 XT 프레임 생성은 미지원입니다.
 
 ## 4.4.1 SCP:SL 호환 진단
 

@@ -22,7 +22,7 @@ git ls-remote --exit-code https://github.com/ericalapiestral-hash/LUMEN.git >nul
 if "%errorlevel%"=="0" (echo Repository already contains refs. No overwrite. & pause & exit /b 1)
 if not "%errorlevel%"=="2" goto fail
 git init -b main || goto fail
-git add -- Lumen.cs Updater.cs SelfTest.cs Build_LUMEN.cmd Start_LUMEN.cmd Publish_GitHub.cmd README.md .gitignore .github optional-reshade || goto fail
+git add -- Lumen.cs Updater.cs SelfTest.cs Performance.cs Build_LUMEN.cmd Start_LUMEN.cmd Publish_GitHub.cmd README.md .gitignore .github optional-reshade || goto fail
 git commit -m "Initial LUMEN 4.1.0" || goto fail
 git remote add origin https://github.com/ericalapiestral-hash/LUMEN.git || goto fail
 git push -u origin main || goto fail
