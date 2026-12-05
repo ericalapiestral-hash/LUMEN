@@ -24,6 +24,15 @@ jobs:
       - name: Compile
         shell: cmd
         run: Build_LUMEN.cmd
+      - name: Test non-activating overlay
+        shell: pwsh
+        run: |
+          $env:LUMEN_UPDATE_TEST_HOME = Join-Path $env:RUNNER_TEMP 'lumen-overlay-smoke'
+          New-Item -ItemType Directory -Force $env:LUMEN_UPDATE_TEST_HOME | Out-Null
+          $test = Start-Process -FilePath (Join-Path $PWD 'LUMEN.exe') -ArgumentList '--overlay-smoke-test' -PassThru
+          if (-not $test.WaitForExit(60000)) { Stop-Process -Id $test.Id -Force; throw 'Overlay smoke test timed out' }
+          if ($test.ExitCode -ne 0) { throw "Overlay smoke test failed: $($test.ExitCode)" }
+          Remove-Item Env:LUMEN_UPDATE_TEST_HOME
       - name: Test actual executable update and rollback
         shell: pwsh
         run: |

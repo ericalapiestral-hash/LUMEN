@@ -1,6 +1,13 @@
-# LUMEN 4.2.0 — Game Color Studio
+# LUMEN 4.3.0 — Game Color Studio
 
 Windows 10/11, .NET Framework 4.8. SDR display gamma control, not GPU frame injection. Source build; run Start_LUMEN.cmd in a writable folder. Existing v2 profiles remain in %LOCALAPPDATA%\LUMEN\settings-v2.xml. Exit older versions via tray before launching.
+
+## 4.3.0 게임 오버레이
+
+- Alt+Z / Ctrl+Alt+F6: 별도 최상위 패널을 포커스 변경 없이 표시/숨김. 게임 밖으로 전환하면 패널만 닫고 기존 필터 유지 설정을 따릅니다.
+- WS_EX_NOACTIVATE, ShowWithoutActivation, MA_NOACTIVATE를 사용하며 게임 프로세스에 DLL을 삽입하지 않습니다. 게임이 마우스를 잠그는 경우 Ctrl+Alt+Home으로 항목 선택, Ctrl+Alt+Insert/Delete로 조절, F7/F8/F9/F10(+Ctrl+Alt)로 프리셋/비교/전환/복원합니다.
+- Windows 전체화면 최적화/무테 환경에서는 외부 패널을 표시할 수 있으나 실제 독점 전체화면에서는 표시가 보장되지 않습니다. 게임의 전체화면 설정을 강제로 변경하지 않습니다.
+- CI에서 실제 패널 표시 및 비활성화 스타일/마우스 메시지 응답을 확인합니다. 실제 게임 화면/안티치트 호환성은 별도 검증이 필요합니다.
 
 ## 4.2.0 업데이트 시스템
 
