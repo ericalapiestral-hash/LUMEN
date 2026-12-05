@@ -2,3 +2,6 @@ LUMEN.exe
 *.bak
 .LUMEN-update-*.exe
 *.zip
+
+LumenNative.exe
+*.obj

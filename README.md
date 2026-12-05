@@ -1,6 +1,10 @@
-# LUMEN 4.5.0 — Game Color Studio
+# LUMEN 4.6.0 — Game Color Studio
 
 Windows 10/11, .NET Framework 4.8. SDR display gamma control, not GPU frame injection. Source build; run Start_LUMEN.cmd in a writable folder. Existing v2 profiles remain in %LOCALAPPDATA%\LUMEN\settings-v2.xml. Exit older versions via tray before launching.
+
+## 4.6.0 GPU 직접 제어
+
+AMD Software GUI를 실행하지 않는 ADLX 네이티브 브리지. CI에서 공식 SDK 고정 커밋으로 빌드하고 EXE 리소스로 내장합니다. 현재 상태/지원 범위 조회 및 명시적 적용/읽기 확인. Anti-Lag, Chill 활성 상태, FRTC 활성 및 최대 FPS, FreeSync, 밝기·명암·채도·색조·색온도를 지원 장치에서 제어합니다. GPU 또는 디스플레이가 여러 개면 해당 그룹의 제어를 비활성화합니다. 전역 드라이버 설정은 종료 후 유지됩니다. AMD 호환 드라이버의 ADLX 라이브러리가 필요합니다. 별도 Radeon UI는 필요하지 않습니다. Windows CI에는 AMD GPU가 없어 하드웨어 동작은 미검증입니다. 로컬 C#만 빌드하면 직접 제어 엔진은 포함되지 않습니다. SDK 출처: https://github.com/GPUOpen-LibrariesAndSDKs/ADLX (32b5a740d42295c5dfe9026b9f52683da0f3af91).
 
 ## 4.5.0 성능 / 네트워크
 

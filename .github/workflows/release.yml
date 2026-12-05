@@ -21,6 +21,20 @@ jobs:
       tag: ${{ steps.package.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+      - name: Build native ADLX bridge
+        shell: cmd
+        run: |
+          git clone --no-checkout https://github.com/GPUOpen-LibrariesAndSDKs/ADLX.git "%RUNNER_TEMP%\adlx"
+          if errorlevel 1 exit /b 1
+          git -C "%RUNNER_TEMP%\adlx" checkout 32b5a740d42295c5dfe9026b9f52683da0f3af91
+          if errorlevel 1 exit /b 1
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VS=%%i"
+          call "%VS%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 1
+          cl /nologo /EHsc /MT /O2 /std:c++17 /I"%RUNNER_TEMP%\adlx" NativeDriver.cpp "%RUNNER_TEMP%\adlx\SDK\ADLXHelper\Windows\Cpp\ADLXHelper.cpp" /Fe:LumenNative.exe
+          if errorlevel 1 exit /b 1
+          LumenNative.exe --self-test
+          if errorlevel 1 exit /b 1
       - name: Compile
         shell: cmd
         run: Build_LUMEN.cmd
