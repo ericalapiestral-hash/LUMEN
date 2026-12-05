@@ -4,7 +4,7 @@ namespace Lumen {
  sealed class FakeBoost:IBoostBackend {public string Value="missing";public bool Fail;public string Scope(BoostItem i){return "user";}public string Read(BoostItem i,string s){return Value;}public string Desired(BoostItem i,string b){return i.Target;}public void Write(BoostItem i,string s,string v){if(Fail)throw new System.IO.IOException("fake failure");Value=v;}}
  static class SelfTest {
   public static int Run(){try{
-   if(FileVersionInfo.GetVersionInfo(System.Windows.Forms.Application.ExecutablePath).FileVersion!="5.5.0.0")return 1;
+   if(FileVersionInfo.GetVersionInfo(System.Windows.Forms.Application.ExecutablePath).FileVersion!="5.6.0.0")return 1;
    if(Tone.Names.Length!=Tone.Default.Length||Tone.Min.Length!=Tone.Default.Length||Tone.Max.Length!=Tone.Default.Length)return 2;
    foreach(int[] p in Tone.PresetValues){if(Tone.Pack(Tone.Parse(Tone.Pack(p)))!=Tone.Pack(p))return 3;for(int c=0;c<3;c++){double prev=-1;for(int i=0;i<=255;i++){double x=Tone.Eval(i/255.0,c,p);if(double.IsNaN(x)||x<0||x>1||x<prev-1e-9)return 4;prev=x;}}}
    for(int i=0;i<=255;i++)if(Math.Abs(Tone.Eval(i/255.0,0,Tone.Default)-i/255.0)>1e-9)return 5;
@@ -27,6 +27,9 @@ namespace Lumen {
    if(!BoostPanel.RecommendItem("cpu-max",1,true,false,8)||BoostPanel.RecommendItem("cpu-max",2,false,true,8)||BoostPanel.RecommendItem("cpu-min",1,true,true,8)||!BoostPanel.RecommendItem("cpu-min",2,true,true,8)||BoostPanel.RecommendItem("wifi-power",3,true,false,8))return 30;
    if(!PerformancePanel.CompareFrames(frame,frame).Contains("80.0")&&!PerformancePanel.CompareFrames(frame,frame).Contains("80,0"))return 31;
    string reg=@"Software\LUMEN-Test-"+Guid.NewGuid().ToString("N");try{using(var run=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(reg+@"\Run"))run.SetValue("test","%TEMP%\\example.exe",Microsoft.Win32.RegistryValueKind.ExpandString);var store=new StartupStore(Microsoft.Win32.Registry.CurrentUser,reg+@"\Run",reg+@"\Backup");var list=store.List();if(list.Count!=1||list[0].Saved)return 32;store.Disable(list[0]);list=store.List();if(list.Count!=1||!list[0].Saved||list[0].Kind!=Microsoft.Win32.RegistryValueKind.ExpandString)return 33;store.Restore(list[0]);list=store.List();if(list.Count!=1||list[0].Saved||list[0].Command!="%TEMP%\\example.exe")return 34;}finally{try{Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(reg,false);}catch{}}
+   string sample="identity|gpu|gpu-0123456789abcdef\nfps|120|30|300|1";if(GpuBackend.Identity(sample,"gpu")!="gpu-0123456789abcdef"||GpuBackend.Value(sample,"fps")!="120")return 35;
+   if(Math.Abs(TrafficSampler.Mbps(0,125000,1)-1)>0.001||!double.IsNaN(TrafficSampler.Mbps(10,2,1)))return 36;
+   if(!DriverPanel.FormatMetrics("name|Test GPU\nusage|50\nvram|4000\ntotal|8000").Contains("Test GPU"))return 37;
    return 0;
   }catch{return 99;}}
  }

@@ -1,6 +1,10 @@
-# LUMEN 5.5.0 — Gaming PC Studio
+# LUMEN 5.6.0 — Gaming PC Studio
 
 Windows 10/11, .NET Framework 4.8. SDR display gamma control, not GPU frame injection. Source build; run Start_LUMEN.cmd in a writable folder. Existing v2 profiles remain in %LOCALAPPDATA%\LUMEN\settings-v2.xml. Exit older versions via tray before launching.
+
+## 5.6.0 GPU 및 네트워크 실측 / GPU 복구
+
+AMD ADLX 현재 GPU 지표(사용률, 온도, 핫스팟, VRAM, 클럭, 전력, 팬)를 지원되는 단일 GPU에서 조회합니다. 시스템 모니터가 보이는 동안 5초 간격 조회, 실패 시 30초 대기. GPU 직접 제어는 장치 식별값을 검증하고 각 변경 전 값을 별도 복구 저널에 기록합니다. 동일 장치/값에서만 명시적 복구하며 외부 변경값은 유지합니다. Anti-Lag/Chill/FRTC의 일부 충돌 조합은 먼저 해제를 요구합니다. 드라이버가 다른 설정에 미치는 부수 효과까지 복구한다는 보장은 없습니다. 네트워크 메뉴에는 활성 Ethernet/Wi-Fi의 송수신량을 표시합니다. 게임 프로세스별 트래픽은 아닙니다. Windows CI는 파서/계산 및 기존 테스트를 검사하며 실제 AMD 하드웨어는 미검증입니다.
 
 ## 5.5.0 성능 자동화 및 실측 비교
 
