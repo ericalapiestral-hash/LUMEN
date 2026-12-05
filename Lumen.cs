@@ -52,6 +52,8 @@ namespace Lumen {
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
   [DllImport("user32.dll")] static extern bool IsWindow(IntPtr hwnd);
   [DllImport("user32.dll",SetLastError=true)] static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int cx,int cy,uint flags);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd,int command);
   [DllImport("user32.dll",EntryPoint="GetWindowLongW")] static extern int GetWindowLong(IntPtr hwnd,int index);
   [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hwnd,uint msg,IntPtr w,IntPtr l);
   [DllImport("user32.dll",SetLastError=true)] static extern bool RegisterHotKey(IntPtr hwnd,int id,uint mod,uint key);
@@ -180,27 +182,29 @@ namespace Lumen {
    TrackForeground();overlayTarget=GetForegroundWindow();if(overlayTarget==IntPtr.Zero){Say("활성 창을 찾을 수 없습니다.");return;}
    Screen screen=overlayTarget==Handle?TargetScreen():Screen.FromHandle(overlayTarget);
    if(overlayView==null||overlayView.IsDisposed)overlayView=new OverlayView(this);
-   overlay=true;overlayBtn.Text="오버레이 닫기";overlayView.Present(screen.Bounds);overlayView.Sync();
+   overlay=true;overlayBtn.Text="오버레이 닫기";if(!overlayView.Present(screen.Bounds)){CloseOverlay();Say("오버레이 표시 실패");return;}overlayView.Sync();
    // Never force the game or our desktop window into the foreground.
    if(GetForegroundWindow()==overlayView.Handle){CloseOverlay();Say("오버레이 포커스 보호 · 패널 닫힘");return;}
    Say("오버레이 열림 · Alt+Z로 닫기");
   }
-  void CloseOverlay(){if(!overlay)return;overlay=false;overlayTarget=IntPtr.Zero;if(overlayView!=null&&!overlayView.IsDisposed)overlayView.Hide();if(overlayBtn!=null)overlayBtn.Text="게임 오버레이";if(uiReady&&!quitting)SaveSettings();}
+  void CloseOverlay(){if(!overlay)return;overlay=false;overlayTarget=IntPtr.Zero;if(overlayView!=null&&!overlayView.IsDisposed)overlayView.HideNative();if(overlayBtn!=null)overlayBtn.Text="게임 오버레이";if(uiReady&&!quitting)SaveSettings();}
   void HidePanel(bool returnGame){CloseOverlay();Hide();}
   void OpenDesktop(){CloseOverlay();TopMost=false;ShowInTaskbar=true;FormBorderStyle=FormBorderStyle.Sizable;Show();WindowState=FormWindowState.Normal;Activate();lastKey="";}
   internal static bool OverlayStyleOk(int style){return (style&0x08000000)!=0&&(style&0x80)!=0&&(style&0x40000)==0;}
-  internal bool TestOverlay(){if(overlayView!=null)overlayView.Dispose();overlayView=new OverlayView(this);try{overlayView.Present(Screen.PrimaryScreen.Bounds);Application.DoEvents();int style=GetWindowLong(overlayView.Handle,-20);long mouse=SendMessage(overlayView.Handle,0x21,IntPtr.Zero,IntPtr.Zero).ToInt64();IntPtr fg=GetForegroundWindow();string report="visible="+overlayView.Visible+" style=0x"+style.ToString("X8")+" requested=0x"+overlayView.ExtendedStyle.ToString("X8")+" mouse="+mouse+" foreground="+fg+" overlay="+overlayView.Handle;UpdateEngine.Log(report);return overlayView.Visible&&OverlayStyleOk(style)&&mouse==3&&fg!=overlayView.Handle;}finally{overlayView.Hide();overlayView.Dispose();overlayView=null;}}
+  internal bool TestOverlay(){if(overlayView!=null)overlayView.Dispose();overlayView=new OverlayView(this);try{IntPtr before=GetForegroundWindow();bool shown=overlayView.Present(Screen.PrimaryScreen.Bounds);Application.DoEvents();int style=GetWindowLong(overlayView.Handle,-20);long mouse=SendMessage(overlayView.Handle,0x21,IntPtr.Zero,IntPtr.Zero).ToInt64();IntPtr fg=GetForegroundWindow();string report="visible="+overlayView.NativeVisible+" before="+before+" style=0x"+style.ToString("X8")+" requested=0x"+overlayView.ExtendedStyle.ToString("X8")+" mouse="+mouse+" foreground="+fg+" overlay="+overlayView.Handle;UpdateEngine.Log(report);return shown&&overlayView.NativeVisible&&OverlayStyleOk(style)&&mouse==3&&fg!=overlayView.Handle;}finally{overlayView.HideNative();overlayView.Dispose();overlayView=null;}}
   sealed class OverlayView:Form {
    readonly Studio owner; string stamp="";int drag=-1;
    const int W=360,H=654;
    readonly Font titleFont=new Font("Segoe UI",19,FontStyle.Bold),headFont=new Font("Malgun Gothic",10,FontStyle.Bold),bodyFont=new Font("Malgun Gothic",9),smallFont=new Font("Malgun Gothic",8);
-   public OverlayView(Studio host){owner=host;Text="LUMEN Overlay";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;TopMost=true;BackColor=Bg;DoubleBuffered=true;AutoScaleMode=AutoScaleMode.None;SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.UserPaint,true);}
+   public OverlayView(Studio host){owner=host;Text="LUMEN Overlay";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;BackColor=Bg;TabStop=false;SetStyle(ControlStyles.Selectable,false);DoubleBuffered=true;AutoScaleMode=AutoScaleMode.None;SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.UserPaint,true);}
    protected override bool ShowWithoutActivation{get{return true;}}
    protected override CreateParams CreateParams{get{var p=base.CreateParams;p.ExStyle=(p.ExStyle|0x08000000|0x80)&~0x40000;return p;}}
    internal int ExtendedStyle{get{return CreateParams.ExStyle;}}
    protected override void WndProc(ref Message m){if(m.Msg==0x21){m.Result=new IntPtr(3);return;}base.WndProc(ref m);}
-   public void Present(Rectangle screen){int margin=12;double scale=Math.Min(1.15,Math.Min((screen.Width-2.0*margin)/W,(screen.Height-2.0*margin)/H));scale=Math.Max(0.25,scale);int w=Math.Min(screen.Width,Math.Max(1,(int)(W*scale))),h=Math.Min(screen.Height,Math.Max(1,(int)(H*scale)));Bounds=new Rectangle(screen.Right-w-margin,screen.Top+margin,w,h);if(!Visible)Show();SetWindowPos(Handle,new IntPtr(-1),Bounds.X,Bounds.Y,Bounds.Width,Bounds.Height,0x0010|0x0040);Invalidate();}
-   public void Sync(){if(!Visible)return;string next=Tone.Pack(owner.vals)+"|"+owner.enabled+"|"+owner.comparing+"|"+owner.selectedFilter+"|"+owner.preset.SelectedIndex+"|"+owner.diagnosticState+"|"+owner.activeGame;if(next==stamp)return;stamp=next;Invalidate();}
+   public bool NativeVisible{get{return IsHandleCreated&&IsWindowVisible(Handle);}}
+   public void HideNative(){drag=-1;if(IsHandleCreated)ShowWindow(Handle,0);}
+   public bool Present(Rectangle screen){int margin=12;double scale=Math.Min(1.15,Math.Min((screen.Width-2.0*margin)/W,(screen.Height-2.0*margin)/H));scale=Math.Max(0.25,scale);int w=Math.Min(screen.Width,Math.Max(1,(int)(W*scale))),h=Math.Min(screen.Height,Math.Max(1,(int)(H*scale)));Bounds=new Rectangle(screen.Right-w-margin,screen.Top+margin,w,h);bool ok=SetWindowPos(Handle,new IntPtr(-1),Bounds.X,Bounds.Y,Bounds.Width,Bounds.Height,0x0010|0x0040);Invalidate();return ok&&NativeVisible;}
+   public void Sync(){if(!NativeVisible)return;string next=Tone.Pack(owner.vals)+"|"+owner.enabled+"|"+owner.comparing+"|"+owner.selectedFilter+"|"+owner.preset.SelectedIndex+"|"+owner.diagnosticState+"|"+owner.activeGame;if(next==stamp)return;stamp=next;Invalidate();}
    static void Rect(Graphics g,Color c,int x,int y,int w,int h){using(var b=new SolidBrush(c))g.FillRectangle(b,x,y,w,h);}
    static void TextAt(Graphics g,string text,Font f,Color c,RectangleF r,bool right=false){using(var b=new SolidBrush(c))using(var format=new StringFormat{Alignment=right?StringAlignment.Far:StringAlignment.Near,LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap})g.DrawString(text,f,b,r,format);}
    void Btn(Graphics g,string label,int x,int y,int w,bool accent=false){Rect(g,accent?Accent:Surface,x,y,w,30);using(var b=new SolidBrush(accent?Bg:Ink))using(var f=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center})g.DrawString(label,bodyFont,b,new RectangleF(x,y,w,30),f);}
@@ -217,7 +221,7 @@ namespace Lumen {
    }
    PointF Logical(Point p){return new PointF(p.X*W/(float)Math.Max(1,ClientSize.Width),p.Y*H/(float)Math.Max(1,ClientSize.Height));}
    void SetSlider(int index,float x){if(!owner.ShouldApply()){owner.Say("등록된 게임을 활성화하세요.");return;}int n=Tone.Min[index]+(int)Math.Round((Tone.Max[index]-Tone.Min[index])*Math.Max(0,Math.Min(1,(x-28)/304.0)));owner.selectedFilter=index;var a=Tone.Copy(owner.vals);a[index]=n;owner.SetValues(a,true);if(!owner.enabled)owner.SetEnabled(true);else owner.Tick();Sync();}
-   protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(e.Button!=MouseButtons.Left)return;PointF p=Logical(e.Location);
+   protected override void OnMouseDown(MouseEventArgs e){if(e.Button!=MouseButtons.Left)return;PointF p=Logical(e.Location);
     if(p.Y>=15&&p.Y<=45&&p.X>=294){owner.CloseOverlay();return;}
     if(p.Y>=91&&p.Y<=131){if(p.X<=54)owner.Cycle(-1);else if(p.X>=306)owner.Cycle(1);Sync();return;}
     if(p.Y>=140&&p.Y<527&&p.X>=16&&p.X<=344){int i=(int)((p.Y-140)/43);if(i>=0&&i<9){owner.selectedFilter=i;int local=(int)(p.Y-140)%43;if(local>=19&&local<=39){drag=i;SetSlider(i,p.X);}else Sync();}return;}
