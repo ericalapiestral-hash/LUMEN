@@ -1,6 +1,10 @@
-# LUMEN 6.1.0 — Color Studio
+# LUMEN 6.2.0 — Color Studio
 
 가벼운 Windows SDR 화면 보정 프로그램. LUMEN.exe 단독 실행.
+
+## 6.2.0 Premium Color Studio
+
+6개 프리셋을 바로 선택하는 타일, 활성 프리셋 강조, 개별 수치 직접 입력 및 초기화 버튼, 캐시된 톤 미리보기, 차콜/라벤더 디자인, 정확한 전역 단축키 안내를 적용했습니다. Figma 편집 가능한 화면: https://www.figma.com/design/Fo4Edyb98RK7yf7bleisVg?node-id=3-14 (디자인 참고용; 실제 렌더링 및 글꼴은 Windows에서 다를 수 있습니다). 기존 화면 보정/프로필/오버레이/업데이트를 유지합니다.
 
 ## 6.1.0 UI 재설계
 
